@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUP: RUST · Админ-панель</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg0:#0e0c09;--bg1:#171310;--bg2:#221b13;--line:#3d3122;--line2:#57452c;
+--sand:#e8a33d;--sand2:#ffcf7d;--ember:#ff7a2e;--red:#ff4b4b;--blue:#4ba3ff;
+--acid:#a8e34b;--gold:#ffd75e;--danger:#ff5040;--ink:#f6ead6;--mut:#a5906f;
+--disp:'Russo One',system-ui,sans-serif;--body:'Rubik',system-ui,sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{min-height:100vh;background:var(--bg0);color:var(--ink);font-family:var(--body)}
+body{background:radial-gradient(1200px 700px at 20% 0%,#241a0e,var(--bg0) 60%),var(--bg0)}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:#14100b}::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--sand),#8a5c1e);border:2px solid #14100b;border-radius:6px}
+.grain{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:.055;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+.topbar{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line2);background:rgba(24,19,13,.95);backdrop-filter:blur(10px);position:sticky;top:0;z-index:10}
+.logo{font-family:var(--disp);font-size:18px;letter-spacing:1px;color:var(--sand2);display:flex;align-items:center;gap:10px}
+.logo svg{width:22px;height:22px}
+.logo em{font-style:normal;color:var(--mut);font-size:11px;font-family:var(--body);letter-spacing:2px}
+.topbar .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line2);padding:8px 13px;font-size:13px;font-weight:600}
+.chip.admin{color:var(--red);border-color:#7a3030}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-family:var(--disp);font-weight:700;font-size:13px;letter-spacing:.6px;padding:11px 18px;border-radius:10px;border:1px solid var(--line2);background:linear-gradient(180deg,#2d2417,#211a10);color:var(--ink);cursor:pointer;text-decoration:none;transition:transform .15s,border-color .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);border-color:var(--sand);box-shadow:0 6px 18px rgba(232,163,61,.18)}
+.btn-primary{background:linear-gradient(135deg,#ffb84d,#ff7a2e 55%,#ff4b3a);color:#241203;border-color:#ffcf7d}
+.btn-danger{border-color:#7a3030;background:linear-gradient(180deg,#3a1c17,#2a1310);color:#ff9a8a}
+.btn-danger:hover{border-color:var(--danger)}
+.container{max-width:1200px;margin:0 auto;padding:24px}
+.panel{background:rgba(20,16,10,.86);border:1px solid var(--line);border-radius:14px;padding:20px;backdrop-filter:blur(8px);box-shadow:0 20px 50px -30px rgba(0,0,0,.9);margin-bottom:20px}
+.panel h2{font-family:var(--disp);font-size:15px;letter-spacing:2px;color:var(--sand);margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.panel h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.stat-card{background:linear-gradient(180deg,#241d12,#1a140c);border:1px solid var(--line2);border-radius:12px;padding:18px;text-align:center}
+.stat-card b{display:block;font-family:var(--disp);font-size:32px;color:var(--sand2);margin-bottom:6px}
+.stat-card span{font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--mut)}
+.stat-card.red b{color:var(--red)}.stat-card.blue b{color:var(--blue)}.stat-card.acid b{color:var(--acid)}.stat-card.gold b{color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:9.5px;font-weight:800;letter-spacing:1.5px;color:var(--mut);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line2)}
+td{padding:11px 12px;border-bottom:1px solid rgba(61,49,34,.5);font-weight:600}
+tr:hover td{background:rgba(232,163,61,.04)}
+.role-badge{display:inline-block;padding:3px 9px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:1px}
+.role-badge.admin{background:rgba(255,75,75,.15);color:var(--red);border:1px solid #7a3030}
+.role-badge.user{background:rgba(168,227,75,.12);color:var(--acid);border:1px solid #4a5c22}
+.verified{color:var(--acid)}.unverified{color:var(--danger)}
+.action-btn{padding:5px 10px;font-size:11px;border-radius:6px}
+.empty{text-align:center;padding:40px;color:var(--mut);font-size:14px}
+.toast{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:rgba(20,16,10,.95);border:1px solid var(--sand);border-radius:10px;padding:11px 20px;font-size:13px;font-weight:600;color:var(--sand2);box-shadow:0 12px 34px -10px rgba(232,163,61,.5);z-index:100;animation:toastin .25s cubic-bezier(.2,1.3,.4,1);transition:opacity .4s,transform .4s}
+.toast.err{border-color:var(--danger);color:#ff9a8a}
+.toast.out{opacity:0;transform:translateY(-10px);transition:.4s}
+@keyframes toastin{from{opacity:0;transform:translateY(-14px) scale(.9)}}
+@media (max-width:760px){.stats-grid{grid-template-columns:1fr 1fr}.topbar{padding:10px 12px;gap:8px}.container{padding:14px}}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="topbar">
+<div class="logo">
+<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#e8a33d" stroke-width="1.6"/><circle cx="12" cy="12" r="2.2" fill="#ff4b4b"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="#e8a33d" stroke-width="1.6"/></svg>
+SUP <em>RUST · ADMIN</em>
+</div>
+<div class="sp"></div>
+<span class="chip admin">👑 АДМИН-ПАНЕЛЬ</span>
+<a href="index.html" class="btn">🏠 В ИГРУ</a>
+</div>
+<div class="container">
+<div class="stats-grid">
+<div class="stat-card red"><b id="stat-users">0</b><span>ВСЕГО ИГРОКОВ</span></div>
+<div class="stat-card blue"><b id="stat-verified">0</b><span>ПОДТВЕРЖДЕНЫ</span></div>
+<div class="stat-card acid"><b id="stat-admins">0</b><span>АДМИНОВ</span></div>
+<div class="stat-card gold"><b id="stat-silver">0</b><span>ВСЕГО СЕРЕБРА</span></div>
+</div>
+<div class="panel">
+<h2>👥 БАЗА ДАННЫХ ИГРОКОВ</h2>
+<div id="users-table"></div>
+</div>
+<div class="panel">
+<h2>🔐 УПРАВЛЕНИЕ</h2>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<button class="btn btn-primary" onclick="exportDB()">📥 ЭКСПОРТ БД</button>
+<button class="btn btn-danger" onclick="clearDB()">🗑 ОЧИСТИТЬ БД</button>
+<button class="btn" onclick="addAdmin()">👑 ДОБАВИТЬ АДМИНА</button>
+</div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const AUTH_KEY='supRustAuthDB';
+let DB;
+try{const raw=localStorage.getItem(AUTH_KEY);DB=raw?JSON.parse(raw):{users:[],session:null};}catch(e){DB={users:[],session:null};}
+if(!DB.users)DB.users=[];
+const sess=DB.session;
+if(!sess||sess.role!=='admin'){
+document.body.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100vh;background:#0e0c09;color:#ff4b4b;font-family:Russo One,sans-serif;font-size:24px;text-align:center;padding:20px;flex-direction:column;gap:16px">⛔ ДОСТУП ЗАПРЕЩЁН<br><br><a href="index.html" style="color:#e8a33d;font-size:16px;text-decoration:none">← Вернуться в игру</a></div>';
+throw new Error('No admin access');
+}
+function renderStats(){
+$('stat-users').textContent=DB.users.length;
+$('stat-verified').textContent=DB.users.filter(u=>u.verified).length;
+$('stat-admins').textContent=DB.users.filter(u=>u.role==='admin').length;
+const total=DB.users.reduce((s,u)=>s+(u.stats?.silver||0),0);
+$('stat-silver').textContent=total.toLocaleString('ru-RU');
+}
+function renderUsers(){
+const tbl=$('users-table');
+if(DB.users.length===0){tbl.innerHTML='<div class="empty">База данных пуста</div>';return;}
+let html='<table><thead><tr><th>АГЕНТ</th><th>EMAIL</th><th>РОЛЬ</th><th>СТАТУС</th><th>МАТЧИ</th><th>УБИЙСТВА</th><th>💰</th><th>ДЕЙСТВИЯ</th></tr></thead><tbody>';
+DB.users.forEach((u,i)=>{
+const s=u.stats||{};
+html+=`<tr>
+<td><b style="color:var(--sand2)">${u.name||'—'}</b></td>
+<td style="font-family:var(--mono);font-size:12px">${u.email}</td>
+<td><span class="role-badge ${u.role||'user'}">${(u.role||'user').toUpperCase()}</span></td>
+<td class="${u.verified?'verified':'unverified'}">${u.verified?'✓':'✗'}</td>
+<td>${s.matches||0}</td>
+<td>${s.kills||0}</td>
+<td style="color:var(--gold)">${(s.silver||0).toLocaleString('ru-RU')}</td>
+<td>
+<button class="btn action-btn" onclick="toggleRole(${i})">${u.role==='admin'?'👤 USER':'👑 ADMIN'}</button>
+<button class="btn btn-danger action-btn" onclick="deleteUser(${i})">🗑</button>
+</td>
+</tr>`;
+});
+html+='</tbody></table>';tbl.innerHTML=html;
+}
+function toggleRole(i){
+DB.users[i].role=DB.users[i].role==='admin'?'user':'admin';
+localStorage.setItem(AUTH_KEY,JSON.stringify(DB));renderUsers();renderStats();toast('Роль изменена');
+}
+function deleteUser(i){
+if(!confirm('Удалить '+DB.users[i].name+'?'))return;
+DB.users.splice(i,1);localStorage.setItem(AUTH_KEY,JSON.stringify(DB));renderUsers();renderStats();toast('Пользователь удалён','err');
+}
+function addAdmin(){
+const email=prompt('Email админа:');if(!email)return;
+const name=prompt('Позывной:');if(!name)return;
+const pass=prompt('Пароль:');if(!pass)return;
+DB.users.push({email:email.toLowerCase(),name:name.toUpperCase(),pass,verified:true,role:'admin',created:Date.now(),stats:{matches:0,wins:0,kills:0,silver:0}});
+localStorage.setItem(AUTH_KEY,JSON.stringify(DB));renderUsers();renderStats();toast('Админ добавлен');
+}
+function exportDB(){
+const data=JSON.stringify(DB,null,2);
+const blob=new Blob([data],{type:'application/json'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');a.href=url;a.download='sup-rust-db-'+Date.now()+'.json';a.click();
+URL.revokeObjectURL(url);toast('База экспортирована');
+}
+function clearDB(){
+if(!confirm('ВНИМАНИЕ! Удалить ВСЕХ пользователей? Это действие нельзя отменить.'))return;
+if(!confirm('Точно удалить? Админ по умолчанию будет восстановлен.'))return;
+DB.users=[];DB.session=null;
+DB.users.push({email:'admin@sup-shooter.ru',name:'АДМИН',pass:'admin123',verified:true,role:'admin',created:Date.now(),stats:{matches:0,wins:0,kills:0,silver:0}});
+localStorage.setItem(AUTH_KEY,JSON.stringify(DB));renderUsers();renderStats();toast('База очищена','err');
+}
+function toast(msg,cls){
+const t=document.createElement('div');t.className='toast '+(cls||'');t.textContent=msg;
+document.body.append(t);
+setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),450);},2600);
+}
+renderStats();renderUsers();
+</script>
+</body>
+</html>
