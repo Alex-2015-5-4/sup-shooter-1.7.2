@@ -1,0 +1,67 @@
+rules_version = '2';
+
+/* =====================================================================
+   SUP:RUST — правила безопасности Firestore.
+   Вставь этот текст в Firebase Console → Firestore Database → Rules.
+   ===================================================================== */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuth()   { return request.auth != null; }
+    function isOwner(uid){ return isAuth() && request.auth.uid == uid; }
+    function isAdmin()  {
+      return isAuth() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    /* Главный админ (ник alex5.4) может сам добавить себя в реестр админов */
+    function isMainAdminSelf() {
+      return isAuth() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.nickname_lc == 'alex5.4';
+    }
+
+    /* Общий конфиг (пароль админа и т.п.) — читать можно, менять только админ */
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    /* Реестр админов. Главный админ регистрируется сюда сам при входе. */
+    match /admins/{uid} {
+      allow read:   if isAuth();
+      allow create: if isAdmin() || (uid == request.auth.uid && isMainAdminSelf());
+      allow update, delete: if isAdmin();
+    }
+
+    /* Профили игроков */
+    match /users/{uid} {
+      allow read:   if isAuth();
+      allow create: if isOwner(uid) || isAdmin();
+      allow update: if isOwner(uid) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    /* Индексы никнейма и телефона (нужны для входа по нику/телефону) */
+    match /nickIndex/{nick} {
+      allow read:   if true;      // проверка занятости ника при регистрации
+      allow create: if isAuth();
+      allow update, delete: if isAdmin();
+    }
+    match /phoneIndex/{phone} {
+      allow read:   if true;
+      allow create: if isAuth();
+      allow update, delete: if isAdmin();
+    }
+
+    /* Чаты админ ↔ игрок */
+    match /chats/{uid}/{msg=**} {
+      allow read:  if isOwner(uid) || isAdmin();
+      allow write: if isOwner(uid) || isAdmin();
+    }
+
+    /* Предупреждения бота-модератора */
+    match /reports/{id} {
+      allow read:   if isAdmin();
+      allow create: if isAuth();   // бот и игра могут создавать отчёты
+      allow update, delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SUP: RUST v5.1 — POLYGON · SNOWTALE · 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23e8a33d' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%234ba3ff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<!-- Общий стиль проекта и стиль игры (игра грузится последней и перекрывает общие правила) -->
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-pistol" viewBox="0 0 64 40"><path d="M4 9h54v9H38l-2 5h-9l2-5h-9v14h-9V18H4zm14 9h6v4h-6z"/></symbol>
+<symbol id="i-rifle" viewBox="0 0 64 40"><path d="M2 17h9l2-4h5v4h26l18 2v5l-9 2h-11l-3 9h-6l3-9h-8l-5 7h-6l4-7h-6l-3 4H8l3-4H2zm30 9h5l-2 6h-5z"/></symbol>
+<symbol id="i-smg" viewBox="0 0 64 40"><path d="M6 14h8l2-3h5v3h24l13 2v5l-8 2h-9l-2 10h-6l2-10h-7l-3 6h-6l3-6H6zm24 12h4l-1 5h-4zM2 16h4v7H2z"/></symbol>
+<symbol id="i-knife" viewBox="0 0 64 40"><path d="M4 27L42 7l16 2-11 9-27 11zm38-4l9 9-5 5-9-9z"/></symbol>
+<symbol id="i-snow" viewBox="0 0 24 24"><path d="M11 2h2v3.6l2.2-2.2 1.4 1.4L13 8.4v2.2l1.9-1.1 1-3.7 1.9.5-.6 2.3 3.1-1.8 1 1.7-3.1 1.8 2.3.6-.5 1.9-3.7-1L14 12l1.9 1.1 3.7-1 .5 1.9-2.3.6 3.1 1.8-1 1.7-3.1-1.8.6 2.3-1.9.5-1-3.7L13 13.4v2.2l3.6 3.6-1.4 1.4L13 18.4V22h-2v-3.6l-2.2 2.2-1.4-1.4 3.6-3.6v-2.2l-1.9 1.1-1 3.7-1.9-.5.6-2.3-3.1 1.8-1-1.7 3.1-1.8-2.3-.6.5-1.9 3.7 1L10 12l-1.9-1.1-3.7 1-.5-1.9 2.3-.6L3.1 7.6l1-1.7 3.1 1.8-.6-2.3 1.9-.5 1 3.7L11 10.6V8.4L7.4 4.8l1.4-1.4L11 5.6z"/></symbol>
+<symbol id="i-bomb" viewBox="0 0 24 24"><path d="M13 3l2 2 2-2 1.4 1.4-2 2L18 8h-3a7 7 0 11-4.9-2l1.5-1.5-1-1zM10 9a5 5 0 100 10 5 5 0 000-10zm-1 2h2v3h3v2h-5z"/></symbol>
+<symbol id="i-armor" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5zm0 2.2L6 6.4V11c0 3.9 2.5 7.4 6 8.8 3.5-1.4 6-4.9 6-8.8V6.4z"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a7 7 0 110 14 7 7 0 010-14zm-1 3v1.2c-1.5.3-2.5 1.2-2.5 2.5 0 1.5 1.2 2.1 2.7 2.5 1.1.3 1.6.6 1.6 1.2 0 .6-.6 1-1.5 1-1 0-1.7-.4-2.3-1l-1.2 1.3c.7.7 1.6 1.1 2.7 1.2V18h2v-1.2c1.6-.3 2.6-1.3 2.6-2.6 0-1.5-1.2-2.1-2.8-2.5-1.1-.3-1.5-.6-1.5-1.1 0-.6.6-1 1.4-1 .9 0 1.6.3 2.2.9l1.2-1.3c-.7-.6-1.5-1-2.6-1.1V8z"/></symbol>
+<symbol id="i-cross" viewBox="0 0 24 24"><path d="M11 2h2v5h-2zm0 15h2v5h-2zM2 11h5v2H2zm15 0h5v2h-5zm-6-2a3 3 0 100 6 3 3 0 000-6z"/></symbol>
+<symbol id="i-swords" viewBox="0 0 24 24"><path d="M3 2l7 7-2 2-7-7V2zm18 0v2l-7 7-2-2 7-7zM6.5 13.5l4 4L7 21l-2-1-1-2zm11 0L21 18l-1 2-2 1-3.5-3.5z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 4a6 6 0 110 12 6 6 0 010-12zm0 4a2 2 0 100 4 2 2 0 000-4z"/></symbol>
+<symbol id="i-snd" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zm14.5 3a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4zM15 3.2v2.1a7 7 0 010 13.4v2.1a9 9 0 000-17.6z"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zm18.2 3l2.1-2.1-1.4-1.4-2.1 2.1-2.1-2.1-1.4 1.4 2.1 2.1-2.1 2.1 1.4 1.4 2.1-2.1 2.1 2.1 1.4-1.4z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M2 11h6v2H2zm4-4h6v2H6zm0 8h6v2H6zm8-9l8 6-8 6v-4H9v-4h7z"/></symbol>
+<symbol id="i-head" viewBox="0 0 24 24"><path d="M12 2a8 8 0 00-8 8c0 3 1.6 5.5 4 6.9V21h8v-4.1c2.4-1.4 4-3.9 4-6.9a8 8 0 00-8-8zm-3 9a1.6 1.6 0 111.6-1.6A1.6 1.6 0 019 11zm6 0a1.6 1.6 0 111.6-1.6A1.6 1.6 0 0115 11z"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M12 2L2 7v10l10 5 10-5V7zm0 2.2L18.6 7.5 12 10.8 5.4 7.5zM4 9l7 3.5v6.9L4 16zm16 0v7l-7 3.4v-6.9z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 5h16v3H4zm0 5.5h16v3H4zM4 16h16v3H4z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><path d="M11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zm12.1 12.1l1.4-1.4 2.1 2.1-1.4 1.4zM5.6 19.8l-1.4-1.4 2.1-2.1 1.4 1.4zM17.7 7.7l-1.4-1.4 2.1-2.1 1.4 1.4zM12 6a6 6 0 100 12 6 6 0 000-12z"/></symbol>
+</defs></svg>
+
+<canvas id="gl"></canvas>
+<div class="grain"></div>
+<div id="sunFlare"></div>
+<div id="frostFx"></div>
+
+<!-- ===== ЭКРАН РЕГИСТРАЦИИ / ВХОДА (рисуется auth.js) ===== -->
+<div id="authScreen" class="screen auth-screen"></div>
+
+<div id="bootScreen" class="screen on">
+  <div class="bootLogo">SUP·RUST</div>
+  <div class="bootSub">POLYGON · SNOWTALE · 3D · v5.1</div>
+  <div class="bootTrack"><div id="bootBar"></div></div>
+  <div id="bootMsg">ЗАГРУЗКА АРЕН…</div>
+</div>
+
+<div id="errorScreen" class="screen">
+  <div class="errBox">
+    <h2>⚠ 3D НЕДОСТУПНО</h2>
+    <p>Не удалось инициализировать WebGL или загрузить движок. Проверьте подключение к сети и поддержку WebGL вашим браузером.</p>
+    <button class="btn pri" id="errReload" style="width:100%">ПЕРЕЗАГРУЗИТЬ</button>
+  </div>
+</div>
+
+<div id="menuScreen" class="screen">
+  <div class="mTop">
+    <span class="verChip">v5.1 · SNOWTALE DUSK</span>
+    <span class="sp"></span>
+    <span class="user-chip" id="userChip" style="display:none"><span id="ucNick">—</span><span class="urole" id="ucRole">ИГРОК</span></span>
+    <span class="chip" id="mapChip">POLYGON</span>
+    <span class="chip"><svg class="ic"><use href="#i-coin"/></svg><span id="mMoney">0</span></span>
+    <button class="btn ghost" id="mInvBtn">🎒 ИНВЕНТАРЬ</button>
+    <button class="btn ghost" id="mMarketBtn">🛒 РЫНОК</button>
+    <button class="iconBtn" id="mRulesBtn" title="Правила">📜</button>
+    <button class="iconBtn" id="mAdminBtn" title="Админ">👑</button>
+    <button class="iconBtn" data-controls title="Управление">🎮</button>
+    <button class="iconBtn" data-fullscreen title="Полный экран">⛶</button>
+    <button class="iconBtn" id="mSndBtn" title="Звук"><svg class="ic"><use href="#i-snd"/></svg></button>
+    <button class="btn ghost" id="mLogoutBtn" title="Выйти из аккаунта">ВЫЙТИ</button>
+  </div>
+  <div class="mBody">
+    <div class="mCol left">
+      <div class="logo">
+        <div class="l1">SUP·RUST</div>
+        <div class="l2">POLYGON <b>//</b> SNOWTALE</div>
+        <div class="tag"><span class="dot"></span>ДВЕ АРЕНЫ · ЗИМНИЙ ЭВЕНТ «СНЕЖКИ»</div>
+      </div>
+      <div class="panel" style="display:none">
+        <h3>ИДЕНТИФИКАЦИЯ · АГЕНТ</h3>
+        <div class="identRow">
+          <input id="agentName" maxlength="16" spellcheck="false" autocomplete="off">
+          <button class="iconBtn" id="diceBtn" title="Случайный позывной">🎲</button>
+          <button class="btn ghost" id="identOk" style="padding:10px 14px">OK</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>👤 ПРОФИЛЬ АГЕНТА</h3>
+        <div id="profileInfo" style="font-size:13px;line-height:1.7;color:#d8c8ac">
+          <div>Никнейм: <b id="pfNick" style="color:var(--sand2)">—</b></div>
+          <div>Роль: <b id="pfRole" style="color:var(--gold)">ИГРОК</b></div>
+          <div>Серебро: <b id="pfSilver" style="color:var(--acid)">0</b> 💰</div>
+        </div>
+        <div class="extra-btns">
+          <button class="btn ghost btn-rules" id="pfRules">📜 ПРАВИЛА</button>
+          <button class="btn ghost btn-donat" id="pfDonate">💎 ДОНАТ</button>
+          <button class="btn ghost btn-admin" id="pfAdmin" style="grid-column:1/-1">👑 АДМИН-ПАНЕЛЬ</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>БОЕВОЕ ДОСЬЕ</h3>
+        <div class="statGrid">
+          <div class="stat"><b id="stMatches">0</b><span>МАТЧИ</span></div>
+          <div class="stat"><b id="stWins">0</b><span>ПОБЕДЫ</span></div>
+          <div class="stat"><b id="stKills">0</b><span>УБИЙСТВА</span></div>
+          <div class="stat"><b id="stKD">0.00</b><span>K/D</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>УПРАВЛЕНИЕ</h3>
+        <div class="ctrlList">
+          <div><span>Движение / бег</span><span><kbd>WASD</kbd> <kbd>SHIFT</kbd></span></div>
+          <div><span>Прыжок / присед</span><span><kbd>SPACE</kbd> <kbd>C</kbd></span></div>
+          <div><span>Огонь / прицел</span><span><kbd>ЛКМ</kbd> <kbd>ПКМ</kbd></span></div>
+          <div><span>Снежок: заряд / бросок</span><span><kbd>ЛКМ</kbd> удерж.</span></div>
+          <div><span>Перезарядка / осмотр</span><span><kbd>R</kbd> <kbd>T</kbd></span></div>
+          <div><span>Бомба / магазин</span><span><kbd>E</kbd> <kbd>B</kbd></span></div>
+          <div><span>Glock · основное · нож</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></div>
+          <div><span>Счёт / пауза</span><span><kbd>TAB</kbd> <kbd>ESC</kbd></span></div>
+        </div>
+        <button class="btn ghost" data-controls style="width:100%;margin-top:12px">🎮 НАСТРОИТЬ УПРАВЛЕНИЕ (телефон/клавиши)</button>
+      </div>
+    </div>
+    <div class="mCol mid">
+      <div class="panel">
+        <h3>ЛОКАЦИЯ</h3>
+        <div class="mapGrid">
+          <button class="mapCard" id="mapPolygon">
+            <div class="mv" style="background:linear-gradient(160deg,#e8c48c,#b8875a 55%,#6d4f30)">
+              <svg viewBox="0 0 160 76" preserveAspectRatio="none"><g fill="rgba(60,40,22,.55)"><rect x="10" y="44" width="26" height="18"/><rect x="44" y="34" width="16" height="28"/><rect x="70" y="48" width="30" height="14"/><rect x="112" y="30" width="18" height="32"/><rect x="136" y="46" width="16" height="16"/></g><g stroke="rgba(255,225,180,.45)" stroke-width="2" fill="none"><path d="M0 62h160"/><path d="M62 62V38h34v24"/></g></svg>
+              <span class="badge">ПУСТЫНЯ</span><span class="mn">POLYGON</span>
+            </div>
+            <div class="mi2"><b>ПЕСЧАНЫЙ РУБЕЖ</b><p>Мид с дверьми, пленты A/B, туннели и лонг. Прострелы ящиков.</p></div>
+          </button>
+          <button class="mapCard" id="mapSnow">
+            <div class="mv" style="background:linear-gradient(160deg,#3d5f80,#22384f 52%,#0d151f)">
+              <svg viewBox="0 0 160 76" preserveAspectRatio="none"><g fill="rgba(10,20,32,.62)"><rect x="8" y="38" width="30" height="24"/><rect x="122" y="38" width="30" height="24"/><rect x="60" y="46" width="18" height="16"/><rect x="86" y="42" width="14" height="20"/></g><g fill="rgba(190,215,235,.42)"><path d="M46 62l7-16 7 16z"/><path d="M104 62l6-14 6 14z"/><path d="M20 62l5-12 5 12z"/></g><g fill="rgba(255,196,120,.85)"><circle cx="23" cy="44" r="2"/><circle cx="137" cy="44" r="2"/></g><g stroke="rgba(160,195,225,.4)" stroke-width="2" fill="none"><path d="M0 62h160"/><path d="M8 40h30M122 40h30"/></g></svg>
+              <span class="badge">ЗИМА · СУМЕРКИ</span><span class="mn">SNOWTALE</span>
+            </div>
+            <div class="mi2"><b>ЛЕДЯНЫЕ ТУННЕЛИ</b><p>Сумеречная зима: два крытых туннеля с фонарями, замёрзший мид, пленты A/B, метель.</p></div>
+          </button>
+        </div>
+        <div id="mapNote">❄ Эвент «СНЕЖКИ» проходит только на SNOWTALE — карта выбрана автоматически.</div>
+      </div>
+      <div class="panel">
+        <h3>РЕЖИМ ИГРЫ</h3>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <button class="modeCard" id="modeSnow">
+            <span class="evTag">ЭВЕНТ</span>
+            <span class="mi"><svg class="ic"><use href="#i-snow"/></svg></span>
+            <span><h4>❄ СНЕЖКИ</h4><p>3 × 3 · до 15 очков · 3:00 · заряд броска, обморожение, метель · SNOWTALE</p></span>
+          </button>
+          <button class="modeCard" id="modeTdm">
+            <span class="mi"><svg class="ic"><use href="#i-swords"/></svg></span>
+            <span><h4>⚔️ КОМАНДНЫЙ БОЙ</h4><p>3 × 3 · до 10 убийств · 5:00 · магазин [B] · оружие сохраняется</p></span>
+          </button>
+          <button class="modeCard" id="modeBomb">
+            <span class="mi"><svg class="ic"><use href="#i-bomb"/></svg></span>
+            <span><h4>💣 ЗАКЛАДКА БОМБЫ</h4><p>3 × 3 · до 6 раундов · выжил — ствол и броня переходят дальше</p></span>
+          </button>
+          <button class="modeCard" id="modeDuel">
+            <span class="mi"><svg class="ic"><use href="#i-target"/></svg></span>
+            <span><h4>🎯 ДУЭЛЬ 1 НА 1</h4><p>до 8 побед · 0:45 · равный комплект · 5 арен выбранной локации</p></span>
+          </button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>СТОРОНА И НАСТРОЙКИ</h3>
+        <div class="sideRow">
+          <button class="sideCard" id="sideRed"><h4>КРАСНЫЕ</h4><p>Южная база команды</p></button>
+          <button class="sideCard" id="sideBlue"><h4>СИНИЕ</h4><p>Северная база команды</p></button>
+        </div>
+        <div class="subLabel">СЛОЖНОСТЬ БОТОВ</div>
+        <div class="seg" id="diffSeg">
+          <button data-diff="easy">ЛЁГКИЙ</button>
+          <button data-diff="normal">НОРМАЛЬНЫЙ</button>
+          <button data-diff="hard">СЛОЖНЫЙ</button>
+        </div>
+        <div id="diffDesc"></div>
+        <div class="subLabel">КАЧЕСТВО ГРАФИКИ</div>
+        <div class="seg" id="qSeg">
+          <button data-q="low">НИЗКОЕ</button>
+          <button data-q="med">СРЕДНЕЕ</button>
+          <button data-q="high">ВЫСОКОЕ</button>
+        </div>
+        <div id="qDesc"></div>
+        <div class="subLabel">ЯРКОСТЬ СЦЕНЫ</div>
+        <div class="brightRow">
+          <label><svg class="ic"><use href="#i-sun"/></svg></label>
+          <input type="range" id="bRange" min="0.6" max="1.3" step="0.02" value="1">
+          <span class="bv" id="bVal">1.00</span>
+          <button id="bReset" title="Сбросить">⟲</button>
+        </div>
+        <div id="bDesc"></div>
+      </div>
+      <button class="btn pri big" id="startBtn"><svg class="ic"><use href="#i-cross"/></svg> НАЧАТЬ ИГРУ</button>
+    </div>
+    <div class="mCol right">
+      <div class="panel">
+        <h3>🛠 ПАТЧ 5.1 — SNOWTALE БОЛЬШЕ НЕ СЛЕПИТ</h3>
+        <ul class="patchList">
+          <li><span class="pi">🌒</span><span><i>SNOWTALE</i> переведена в <b>сумеречный грейд</b>: экспозиция −18%, солнце и ambient приглушены, снег стал холодно-серым вместо белого пересвета.</span></li>
+          <li><span class="pi">🎞️</span><span><b>Bloom больше не выжигает снег</b>: порог свечения поднят, сила снижена — светятся только фонари, дуло и солнце.</span></li>
+          <li><span class="pi">🌫️</span><span>Туман и небо теперь <b>тёмно-синие</b>, дальние планы уходят в глубину, а не в белую пелену. Метель тоже потемнела.</span></li>
+          <li><span class="pi">🏮</span><span>В туннелях добавлены <b>тёплые фонари-источники</b>: световые пятна на снегу читаются как укрытия и ориентиры.</span></li>
+          <li><span class="pi">☀️</span><span>Новый ползунок <b>ЯРКОСТЬ СЦЕНЫ</b> в меню и в паузе — регулируется на живом кадре, значение сохраняется.</span></li>
+          <li><span class="pi">🎯</span><span>Читаемость боя выросла: тёмный снег контрастирует с <b>цветными повязками команд</b>, силуэты ботов видны дальше.</span></li>
+          <li><span class="pi">🏜️</span><span><b>POLYGON</b> не изменился — тёплый пустынный полдень сохранён как есть.</span></li>
+          <li><span class="pi">❄️</span><span>Эвент «СНЕЖКИ», закладка бомбы, синхронизация оружия, магазин и кейсы — всё на месте.</span></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>ПАМЯТКА ОПЕРАТОРА</h3>
+        <ul class="patchList">
+          <li><span class="pi">🏮</span><span>Фонари в туннелях SNOWTALE — <b>ориентир в сумерках</b>: идите на тёплый свет, если потерялись.</span></li>
+          <li><span class="pi">📦</span><span>Пули прошивают <b>ящики и снежные блоки</b> (урон ×0.55 за слой).</span></li>
+          <li><span class="pi">☃️</span><span>Полный заряд снежка почти вдвое быстрее и втрое больнее слабого.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="mFoot">
+    <span><kbd>WASD</kbd> движение</span><span><kbd>SHIFT</kbd> бег</span><span><kbd>SPACE</kbd> прыжок</span><span><kbd>C</kbd> присед</span><span><kbd>ЛКМ</kbd> огонь / заряд снежка</span><span><kbd>E</kbd> бомба</span><span><kbd>B</kbd> магазин</span><span><kbd>1-3</kbd> оружие</span><span><kbd>TAB</kbd> счёт</span>
+    <span class="rew">Убийство +30 💰 · хедшот +10 💰 · нож +60 💰 · раунд +40 💰 · победа +150 💰 · снежки: попадание +10 · устранение +40 · победа +200 💰</span>
+  </div>
+</div>
+
+<div id="hud">
+  <div id="mmWrap"><canvas id="minimap" width="176" height="140"></canvas><div id="mmName">—</div></div>
+  <div id="scorebar">
+    <div class="sbTeam red"><b id="sbRed">0</b><span id="tagRed">КРАСНЫЕ</span></div>
+    <div class="sbMid"><div id="sbTimer">5:00</div><div id="sbMode">КОМАНДНЫЙ БОЙ</div><div id="sbMap">POLYGON</div><div id="sbRound">РАУНД 1</div></div>
+    <div class="sbTeam blue"><b id="sbBlue">0</b><span id="tagBlue">СИНИЕ</span></div>
+  </div>
+  <div id="pipsRow"><div class="pips red" id="pipsRed"></div><div class="pips blue" id="pipsBlue"></div></div>
+  <div id="bombBar"><svg class="ic"><use href="#i-bomb"/></svg><span id="bombText">БОМБА</span></div>
+  <div id="carryBar"><span id="carryText">🎒 КОМПЛЕКТ</span></div>
+  <div id="eventBar"><svg class="ic"><use href="#i-snow"/></svg><span id="eventText">СНЕЖКИ</span></div>
+  <div id="hudTopRight">
+    <span class="chip" id="cashChip"><span class="cur">$</span><span id="hudCash">800</span></span>
+    <span class="chip"><svg class="ic"><use href="#i-coin"/></svg><span id="hudMoney">0</span></span>
+    <button class="iconBtn clickable" data-controls title="Управление">🎮</button>
+    <button class="iconBtn clickable" data-fullscreen title="Полный экран">⛶</button>
+    <button class="iconBtn clickable" id="hScoreBtn" title="Счёт"><svg class="ic"><use href="#i-list"/></svg></button>
+    <button class="iconBtn clickable" id="hSndBtn" title="Звук"><svg class="ic"><use href="#i-snd"/></svg></button>
+    <button class="iconBtn clickable" id="hPauseBtn" title="Пауза"><svg class="ic"><use href="#i-pause"/></svg></button>
+  </div>
+  <div id="killfeed"></div>
+  <div id="hpBlock">
+    <div class="stanceRow"><span class="stChip" id="chipCrouch">⇩ ПРИСЕД</span><span class="stChip" id="chipProt">◈ ЗАЩИТА</span><span class="stChip" id="chipSprint">⇈ БЕГ</span><span class="stChip" id="chipBomb">💣 БОМБА</span><span class="stChip" id="chipKeep">🎒 СОХРАНЕНО</span><span class="stChip" id="chipFreeze">🧊 ОБМОРОЖЕНИЕ</span></div>
+    <div id="hpRow"><div id="hpNum">100</div><div class="hpRight"><div style="font-size:9px;font-weight:800;letter-spacing:2px;color:var(--mut)">ЗДОРОВЬЕ</div><div id="hpTrack"><div id="hpFill"></div></div>
+      <div id="armorRow"><span id="armorNum">🛡 100</span><div id="armorTrack"><div id="armorFill"></div></div></div>
+    </div></div>
+  </div>
+  <div id="wepBlock">
+    <div id="wepName">Glock 22</div><div id="wepSkin">Gen4 Black</div>
+    <div id="ammoRow"><span id="ammoMag">20</span><span id="ammoRes">/ 120</span></div>
+    <div id="snowWrap"><div id="snowHint">УДЕРЖИВАЙТЕ ЛКМ — ЗАРЯД</div><div id="snowChargeTrack"><div id="snowChargeFill"></div></div></div>
+    <div id="rlWrap"><div id="rlFill"></div></div>
+    <div class="slotRow">
+      <div class="slot" id="slotG"><i>1</i><svg class="ic"><use href="#i-pistol"/></svg></div>
+      <div class="slot empty" id="slotP"><i>2</i><span class="noW">—</span></div>
+      <div class="slot" id="slotK"><i>3</i><svg class="ic"><use href="#i-knife"/></svg></div>
+    </div>
+  </div>
+  <div id="buyHint">🛒 МАГАЗИН · <kbd>B</kbd> · <span id="buyTime">5</span> с</div>
+  <div id="actWrap"><div id="actPrompt"></div><div id="actTrack"><div id="actFill"></div></div></div>
+  <div id="crosshair"><span class="u"></span><span class="d"></span><span class="l"></span><span class="r"></span><span class="c"></span></div>
+  <div id="hitmark"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+  <div id="arcs"></div>
+  <div id="announce"></div>
+  <div id="pops"></div>
+  <div id="reloadHint">R — ПЕРЕЗАРЯДКА</div>
+  <div id="inspectTag">ОСМОТР · [T] — СКРЫТЬ</div>
+  <div id="hintbar"></div>
+</div>
+<div id="dmgFlash"></div><div id="boomFlash"></div><div id="lowHp"></div>
+<div id="lockHint"><div>🖱 КЛИКНИТЕ, ЧТОБЫ ЗАХВАТИТЬ МЫШЬ</div></div>
+<div id="banner"><div id="bnTitle"></div><div id="bnSub"></div><div id="bnCarry" class="hide"></div></div>
+
+<div id="deathScreen" class="screen">
+  <h2 id="dTitle">ВЫ ПОГИБЛИ</h2>
+  <div class="killer">Вас устранил: <b id="dKiller">—</b></div>
+  <div id="dCount">3</div>
+  <div class="resp" id="dResp">ДО ВОЗРОЖДЕНИЯ НА БАЗЕ</div>
+  <div id="dLoss"></div>
+  <div id="dTip"></div>
+</div>
+
+<div id="pauseScreen" class="screen">
+  <div class="bigPanel">
+    <h2>⏸ ПАУЗА</h2>
+    <div class="sub" id="pScore">Матч приостановлен</div>
+    <div class="sensRow"><label>ЧУВСТВИТЕЛЬНОСТЬ</label><input type="range" id="sensRange" min="0.2" max="3" step="0.05" value="1"><span id="sensVal">1.00</span></div>
+    <div class="sensRow"><label>ЯРКОСТЬ</label><input type="range" id="pBrightRange" min="0.6" max="1.3" step="0.02" value="1"><span id="pBrightVal">1.00</span></div>
+    <div class="subLabel" style="margin-top:0">КАЧЕСТВО ГРАФИКИ</div>
+    <div class="seg" id="qSegPause" style="margin-bottom:16px">
+      <button data-q="low">НИЗКОЕ</button><button data-q="med">СРЕДНЕЕ</button><button data-q="high">ВЫСОКОЕ</button>
+    </div>
+    <div class="pBtns">
+      <button class="btn pri" id="resumeBtn" style="width:100%">▶ ПРОДОЛЖИТЬ</button>
+      <button class="btn ghost" id="pSndBtn" style="width:100%">🔊 ЗВУК: ВКЛ</button>
+      <button class="btn ghost" data-controls style="width:100%">🎮 УПРАВЛЕНИЕ</button>
+      <button class="btn ghost" data-fullscreen style="width:100%">⛶ ПОЛНЫЙ ЭКРАН</button>
+      <div class="row2">
+        <button class="btn danger" id="surrenderBtn">🏳 СДАТЬСЯ</button>
+        <button class="btn ghost" id="quitBtn">ВЫЙТИ В МЕНЮ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="endScreen" class="screen">
+  <div class="bigPanel">
+    <h2 id="eTitle">ПОБЕДА</h2>
+    <div class="sub" id="eSub">Командный бой · 10 : 7</div>
+    <div class="eStats">
+      <div class="eStat"><b id="eKills">0</b><span id="eKillsLbl">УБИЙСТВА</span></div>
+      <div class="eStat"><b id="eDeaths">0</b><span>СМЕРТИ</span></div>
+      <div class="eStat"><b id="eAcc">0%</b><span>ТОЧНОСТЬ</span></div>
+      <div class="eStat"><b id="eDmg">0</b><span>УРОН</span></div>
+    </div>
+    <div id="eRows"></div>
+    <div id="eTotalRow"><span>ЗА МАТЧ</span><span id="eTotal">+0 💰</span></div>
+    <div class="pBtns"><div class="row2">
+      <button class="btn pri" id="rematchBtn">⚔️ РЕВАНШ</button>
+      <button class="btn ghost" id="eMenuBtn">В МЕНЮ</button>
+    </div></div>
+  </div>
+</div>
+
+<div id="scoreboard" class="screen">
+  <div class="sbPanel">
+    <h2>ТАБЛИЦА СЧЁТА</h2>
+    <div id="sbScoreLine"><span class="r">0</span> : <span class="b">0</span></div>
+    <table><thead id="sbHead"></thead><tbody id="sbBody"></tbody></table>
+    <div id="sbNote">Удерживайте TAB</div>
+  </div>
+</div>
+
+<div id="buyScreen" class="screen">
+  <div class="buyPanel">
+    <div class="buyHead"><h2>🛒 МАГАЗИН</h2><span class="buyCash">$ <b id="buyCash">800</b></span><span class="buyClose">[B]/[ESC] закрыть · [1][2][3] купить</span></div>
+    <div id="buyCarry"></div>
+    <div class="buyGrid">
+      <button class="buyCard" data-buy="mp7"><div class="bcArt"><svg class="ic"><use href="#i-smg"/></svg></div><div><h4>MP7</h4><p>Пистолет-пулемёт · 800 выстр/мин · +8% скорости</p></div><div class="bcFoot"><span class="bcPrice">500 $</span><span class="bcBadge"></span></div></button>
+      <button class="buyCard" data-buy="akr"><div class="bcArt"><svg class="ic"><use href="#i-rifle"/></svg></div><div><h4>AKR</h4><p>Винтовка · высокий урон · точность на дистанции</p></div><div class="bcFoot"><span class="bcPrice">1200 $</span><span class="bcBadge"></span></div></button>
+      <button class="buyCard" data-buy="armor"><div class="bcArt"><svg class="ic"><use href="#i-armor"/></svg></div><div><h4>БРОНЯ</h4><p>Поглощает 50% входящего урона · 100 ед.</p></div><div class="bcFoot"><span class="bcPrice">650 $</span><span class="bcBadge"></span></div></button>
+    </div>
+    <div class="buyNote">Основное оружие — <b>одно</b>. <b>Выжившие сохраняют ствол и броню</b> в следующем раунде, боекомплект пополняется бесплатно.</div>
+  </div>
+</div>
+
+<div id="invModal" class="modal">
+  <div class="mPanel">
+    <div class="mHead"><h2>🎒 ИНВЕНТАРЬ</h2><span class="sp"></span><span class="chip"><svg class="ic"><use href="#i-coin"/></svg><span id="invMoney">0</span></span><button class="xBtn" id="invClose">✕</button></div>
+    <div class="mScroll">
+      <div class="invTabs" id="invTabs">
+        <button data-w="glock" class="sel"><svg class="ic"><use href="#i-pistol"/></svg> Glock 22</button>
+        <button data-w="akr"><svg class="ic"><use href="#i-rifle"/></svg> AKR</button>
+        <button data-w="mp7"><svg class="ic"><use href="#i-smg"/></svg> MP7</button>
+        <button data-w="knife"><svg class="ic"><use href="#i-knife"/></svg> Ножи</button>
+      </div>
+      <div class="skinGrid" id="invGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div id="marketModal" class="modal">
+  <div class="mPanel">
+    <div class="mHead"><h2>🛒 РЫНОК</h2><span class="sp"></span><span class="chip">Баланс: <span id="mkMoney">0</span> 💰</span><button class="xBtn" id="mkClose">✕</button></div>
+    <div class="mScroll">
+      <div class="caseGrid" id="mkGrid"></div>
+      <div class="mkNote">Серебро: убийство <b>+30</b>, хедшот <b>+10</b>, прострел <b>+10</b>, нож <b>+60</b>, плант/дефуз <b>+50</b>, раунд <b>+40</b>, победа <b>+150</b>. Эвент «СНЕЖКИ»: попадание <b>+10</b>, устранение <b>+40</b>, победа <b>+200</b>. Внутриигровые $ — валюта матча для магазина <b>[B]</b>.</div>
+    </div>
+  </div>
+</div>
+
+<div id="caseModal" class="modal">
+  <div class="mPanel" style="width:min(760px,95vw)">
+    <div class="mHead"><h2 id="csTitle">КЕЙС</h2><span class="sp"></span></div>
+    <div class="mScroll">
+      <div id="csWindow"><div id="csStrip"></div><div id="csMark"></div></div>
+      <div style="display:flex;justify-content:center"><button class="btn ghost" id="csSkip">ПРОПУСТИТЬ ⏩</button></div>
+      <div id="csResult"><div id="csName">—</div><div id="csRarity">—</div><div id="csStatus">НОВЫЙ СКИН</div>
+        <div class="csBtns"><button class="btn pri" id="csTake">ЗАБРАТЬ</button><button class="btn ghost" id="csEquip">ПРИМЕНИТЬ</button></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ВХОД АДМИНА ===== -->
+<div id="adminLoginModal" class="modal">
+  <div class="mPanel" style="width:min(430px,94vw)">
+    <div class="mHead"><h2>👑 ВХОД КАК АДМИН</h2><span class="sp"></span><button class="xBtn" id="adminLoginClose">✕</button></div>
+    <div class="mScroll">
+      <div class="field"><label>Пароль администратора</label>
+        <div class="pwRow"><input type="password" id="adminPass" placeholder="••••••••••••••••">
+        <button type="button" class="pwToggle" data-pw="adminPass">👁</button></div></div>
+      <div class="auth-note">Пароль админа <b>отличается</b> от пароля игрока. Даже зная его, войти в админку можно только если ваш <b>никнейм добавлен в список админов</b> главным админом.</div>
+      <button class="btn pri big" id="adminLoginBtn">🔓 ВОЙТИ В АДМИНКУ</button>
+      <div class="status" id="adminStatus"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ПРАВИЛА ===== -->
+<div id="rulesScreen" class="screen doc-screen">
+  <div class="doc-wrap">
+    <div class="mHead"><h2>📜 ПРАВИЛА СЕРВЕРА</h2><span class="sp"></span><button class="xBtn" id="rulesClose">✕</button></div>
+    <div class="doc-scroll">
+      <h3>1. Общие положения</h3>
+      <p>Заходя на сервер SUP:RUST, вы соглашаетесь с этими правилами. Незнание правил не освобождает от наказания. Администрация вправе наказать за действия, прямо не описанные, но нарушающие дух честной игры.</p>
+      <h3>2. Запрещено</h3>
+      <ol>
+        <li><b>Читы и стороннее ПО</b> — любые программы, дающие преимущество (aim, wallhack, макросы). <span class="danger">Навсегда.</span></li>
+        <li><b>Токсичность</b> — оскорбления, унижение, разжигание конфликтов в чате и голосе. <span class="danger">От 4 часов до недели.</span></li>
+        <li><b>Оскорбление родных и близких</b>. <span class="danger">От 24 часов до 3 недель.</span></li>
+        <li><b>Реклама</b> сторонних серверов, сайтов, каналов. <span class="danger">От 3 дней до 3 недель.</span></li>
+        <li><b>Багоюз</b> — использование ошибок карты/движка ради преимущества. <span class="danger">От 8 часов до 3 дней.</span></li>
+        <li><b>Тимкилл</b> — убийство союзников без причины. <span class="danger">От 4 до 24 часов.</span></li>
+        <li><b>Мультиаккаунты</b> для обхода наказаний. <span class="danger">До 3 недель + бан всех аккаунтов.</span></li>
+        <li><b>Обман администрации</b>, подделка доказательств. <span class="danger">До месяца.</span></li>
+        <li><b>Спам</b> в чат, флуд кейсами/предметами. <span class="danger">От 4 часов до 3 дней.</span></li>
+        <li><b>Раскрытие личных данных</b> (сваттинг, доксинг). <span class="danger">Навсегда.</span></li>
+      </ol>
+      <h3>3. Разрешено</h3>
+      <ul>
+        <li class="ok">Активная игра, стрейфы, тактические приёмы, обман соперника в рамках движка.</li>
+        <li class="ok">Общение в чате без оскорблений.</li>
+        <li class="ok">Сообщать о нарушениях администрации.</li>
+      </ul>
+      <h3>4. Наказания</h3>
+      <p>Сроки банов: <b>4 ч · 8 ч · 24 ч · 3 дня · неделя · 3 недели · месяц · год · навсегда</b>. Бан можно снять досрочно через администрацию. За системные нарушения срок увеличивается.</p>
+      <h3>5. Игровая валюта</h3>
+      <p>Серебро начисляется за игру (убийства, раунды, победы). <b>Покупка/продажа аккаунтов и валюты за реальные деньги вне донат-системы запрещена.</b></p>
+      <h3>6. Администрация</h3>
+      <p>Админ обязан быть беспристрастным, не использовать права для личной выгоды. Злоупотребление админ-правами → снятие прав и бан. Решения админов обязательны к исполнению.</p>
+      <div class="note">Несогласны с баном? Напишите администрации через чат в админ-панели. Доказательства (скриншот/видео) ускоряют разбор.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ДОНАТ ===== -->
+<div id="donateScreen" class="screen doc-screen">
+  <div class="doc-wrap">
+    <div class="mHead"><h2>💎 ДОНАТ</h2><span class="sp"></span><button class="xBtn" id="donateClose">✕</button></div>
+    <div class="doc-scroll" style="text-align:center">
+      <div class="donate-icon">💎</div>
+      <div class="donate-title">ДОНАТ-МАГАЗИН</div>
+      <p style="color:var(--mut);max-width:460px;margin:0 auto 8px">Функции доната появятся позже. Мы работаем над системой поддержки проекта: эксклюзивные скины, кейсы, бустеры серебра и статусы для тех, кто поддержит разработку SUP: RUST.</p>
+      <div class="donate-features">
+        <div class="donate-feature"><div class="ico">🎨</div><b>СКИНЫ</b><span>Эксклюзивные расцветки</span></div>
+        <div class="donate-feature"><div class="ico">📦</div><b>КЕЙСЫ</b><span>Бонусные дропы</span></div>
+        <div class="donate-feature"><div class="ico">⚡</div><b>БУСТЕРЫ</b><span>×2 серебра в матче</span></div>
+        <div class="donate-feature"><div class="ico">👑</div><b>СТАТУС</b><span>Золотой ник в таблице</span></div>
+      </div>
+      <div class="auth-note" style="text-align:left">💡 <b>Совет:</b> при регистрации указаны реальное имя и телефон — они попадут в таблицу донатеров и дадут приоритет, когда донат запустится.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== НАСТРОЙКИ УПРАВЛЕНИЯ (рисуется controls.js) ===== -->
+<div id="ctrlScreen" class="screen ctrl-screen"></div>
+
+<div id="touchLayer">
+  <div id="lookZone"></div>
+  <div id="joyZone"><div id="joyBase"><div id="joyNub"></div></div></div>
+  <button class="tBtn" id="tFire">ОГОНЬ</button>
+  <button class="tBtn" id="tAds">ПРИЦЕЛ</button>
+  <button class="tBtn" id="tJump">ПРЫЖОК</button>
+  <button class="tBtn" id="tCrouch">ПРИСЕД</button>
+  <button class="tBtn" id="tReload">R</button>
+  <button class="tBtn" id="tAction">E<br>БОМБА</button>
+  <button class="tBtn" id="tBuy">B<br>МАГАЗИН</button>
+  <button class="tSlot" id="tSlotG"><svg class="ic"><use href="#i-pistol"/></svg></button>
+  <button class="tSlot" id="tSlotP">—</button>
+  <button class="tSlot" id="tSlotK"><svg class="ic"><use href="#i-knife"/></svg></button>
+</div>
+<div id="toasts"></div>
+
+<!-- ===== ПОДКЛЮЧЕНИЕ МОДУЛЕЙ ===== -->
+<script src="firebase-config.js"></script>
+<script src="controls.js"></script>
+<script src="auth.js"></script>
+<script src="game.js"></script>
+<script src="integration.js"></script>
+</body>
+</html>

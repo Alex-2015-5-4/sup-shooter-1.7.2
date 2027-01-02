@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUP: RUST — АДМИН-ПАНЕЛЬ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23ff4b4b' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffd75e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="admin-body">
+
+<!-- ЭКРАН-ЗАГЛУШКА (загрузка / нет доступа / запрос пароля) -->
+<div id="gate" class="screen on auth-screen">
+  <div class="auth-logo">
+    <div class="l1">SUP·RUST</div>
+    <div class="l2">ADMIN <b>//</b> CONTROL</div>
+  </div>
+  <div class="auth-card">
+    <div class="auth-body">
+      <div id="gateBody" class="center">
+        <div style="font-size:44px">⏳</div>
+        <div class="status" id="gateStatus" style="margin-top:12px">Проверка доступа…</div>
+      </div>
+      <div id="gatePassWrap" style="display:none">
+        <div class="field"><label>Пароль администратора</label>
+          <div class="pwRow"><input type="password" id="gatePass" placeholder="••••••••••••••••">
+          <button type="button" class="pwToggle" data-pw="gatePass">👁</button></div></div>
+        <button class="btn pri big" id="gateBtn">🔓 ВОЙТИ В ПАНЕЛЬ</button>
+        <div class="status" id="gatePassStatus"></div>
+      </div>
+      <a class="btn ghost" href="index.html" style="width:100%;margin-top:14px;text-decoration:none;text-align:center;display:flex">← ВЕРНУТЬСЯ В ИГРУ</a>
+    </div>
+  </div>
+</div>
+
+<!-- ПАНЕЛЬ -->
+<div id="adminApp" class="admin-wrap" style="display:none">
+  <div class="admin-topbar">
+    <div class="logo-text">SUP <em>RUST · ADMIN CONTROL</em></div>
+    <div class="sp"></div>
+    <span class="badge admin" id="adWho">👑 —</span>
+    <button class="btn ghost sm" id="adRules">📜 Правила</button>
+    <a class="btn ghost sm" href="index.html" style="text-decoration:none">🏠 В ИГРУ</a>
+    <button class="btn danger sm" id="adLogout">ВЫЙТИ</button>
+  </div>
+
+  <div class="admin-stats">
+    <div class="admin-stat red"><b id="adUsers">0</b><span>ИГРОКОВ</span></div>
+    <div class="admin-stat acid"><b id="adOnline">0</b><span>ОНЛАЙН</span></div>
+    <div class="admin-stat blue"><b id="adBanned">0</b><span>В БАНЕ</span></div>
+    <div class="admin-stat gold"><b id="adSilver">0</b><span>СЕРЕБРА</span></div>
+  </div>
+
+  <div class="admin-tabs">
+    <button class="sel" data-tab="players">👥 ИГРОКИ <span class="cnt" id="cntPlayers">0</span></button>
+    <button data-tab="reports">🚨 ПРЕДУПРЕЖДЕНИЯ <span class="cnt" id="cntReports">0</span></button>
+    <button data-tab="admins">👑 АДМИНЫ</button>
+  </div>
+
+  <!-- ИГРОКИ -->
+  <div class="admin-panel" id="tabPlayers">
+    <h3>👥 БАЗА ИГРОКОВ</h3>
+    <div class="admin-toolbar">
+      <input id="pSearch" placeholder="Поиск по нику, имени, телефону…" style="min-width:240px">
+      <select id="pFilter">
+        <option value="all">Все</option>
+        <option value="online">Только онлайн</option>
+        <option value="banned">Только в бане</option>
+      </select>
+      <span class="sp" style="flex:1"></span>
+      <button class="btn ghost sm" id="btnExportXls">📥 ЭКСПОРТ EXCEL</button>
+      <button class="btn ghost sm" id="btnExportJson">📥 ЭКСПОРТ JSON</button>
+    </div>
+    <div class="tbl-scroll">
+      <table class="admin-table">
+        <thead><tr>
+          <th>СТАТУС</th><th>НИКНЕЙМ</th><th>РЕАЛЬНОЕ ИМЯ</th><th>ТЕЛЕФОН</th>
+          <th>МАТЧИ</th><th>УБИЙСТВА</th><th>K/D</th><th>СЕРЕБРО</th><th>БАН</th><th>ДЕЙСТВИЯ</th>
+        </tr></thead>
+        <tbody id="playersBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <button id="pgPrev">◀ Назад</button>
+      <span id="pgInfo">1 / 1</span>
+      <button id="pgNext">Вперёд ▶</button>
+    </div>
+  </div>
+
+  <!-- ПРЕДУПРЕЖДЕНИЯ -->
+  <div class="admin-panel" id="tabReports" style="display:none">
+    <h3>🚨 ПРЕДУПРЕЖДЕНИЯ БОТА-МОДЕРАТОРА</h3>
+    <div class="admin-toolbar">
+      <button class="btn ghost sm" id="btnClearReports">🧹 Очистить прочитанные</button>
+      <span class="muted mono" style="font-size:12px">Бот анализирует статистику игроков и предлагает наказание по правилам.</span>
+    </div>
+    <div id="reportsList"></div>
+  </div>
+
+  <!-- АДМИНЫ -->
+  <div class="admin-panel" id="tabAdmins" style="display:none">
+    <h3>👑 РЕЕСТР АДМИНИСТРАТОРОВ</h3>
+    <div class="admin-toolbar">
+      <input id="newAdminNick" placeholder="Никнейм нового админа" style="min-width:220px">
+      <button class="btn acid sm" id="btnAddAdmin">➕ ДОБАВИТЬ АДМИНА</button>
+    </div>
+    <div class="auth-note">Чтобы стать админом, игрок должен быть зарегистрирован. После добавления он входит в админку со <b>своим никнеймом</b> и <b>паролем администратора</b>. Главный админ — <b id="mainAdminNick">Alex5.4</b>.</div>
+    <div class="tbl-scroll">
+      <table class="admin-table">
+        <thead><tr><th>НИКНЕЙМ</th><th>РОЛЬ</th><th>ДОБАВИЛ</th><th>ДЕЙСТВИЯ</th></tr></thead>
+        <tbody id="adminsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА БАНА -->
+<div id="banModal" class="modal">
+  <div class="mPanel" style="width:min(520px,94vw)">
+    <div class="mHead"><h2>🚫 БАН ИГРОКА</h2><span class="sp"></span><button class="xBtn" id="banClose">✕</button></div>
+    <div class="mScroll">
+      <div class="muted" style="margin-bottom:10px">Игрок: <b id="banWho" style="color:var(--sand2)">—</b></div>
+      <div class="subLabel" style="margin-top:0">СРОК</div>
+      <div class="banPresets" id="banPresets"></div>
+      <div class="field" style="margin-top:14px"><label>Причина</label>
+        <input id="banReason" placeholder="Причина бана (видна игроку)"></div>
+      <div class="two">
+        <button class="btn pri" id="banApply">🚫 ЗАБАНИТЬ</button>
+        <button class="btn acid" id="banLift">✓ РАЗБАНИТЬ</button>
+      </div>
+      <div class="status" id="banStatus"></div>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА ВАЛЮТЫ -->
+<div id="curModal" class="modal">
+  <div class="mPanel" style="width:min(440px,94vw)">
+    <div class="mHead"><h2>💰 ИГРОВАЯ ВАЛЮТА</h2><span class="sp"></span><button class="xBtn" id="curClose">✕</button></div>
+    <div class="mScroll">
+      <div class="muted" style="margin-bottom:10px">Игрок: <b id="curWho" style="color:var(--sand2)">—</b> · сейчас: <b id="curNow" style="color:var(--acid)">0</b> 💰</div>
+      <div class="field"><label>Сумма</label><input type="number" id="curAmount" min="1" value="100"></div>
+      <div class="two">
+        <button class="btn acid" id="curAdd">➕ ВЫДАТЬ</button>
+        <button class="btn danger" id="curTake">➖ ЗАБРАТЬ</button>
+      </div>
+      <div class="three" style="margin-top:10px">
+        <button class="btn ghost sm" data-quick="100">100</button>
+        <button class="btn ghost sm" data-quick="500">500</button>
+        <button class="btn ghost sm" data-quick="1000">1000</button>
+      </div>
+      <div class="status" id="curStatus"></div>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА ЧАТА -->
+<div id="chatModal" class="modal">
+  <div class="mPanel" style="width:min(600px,94vw)">
+    <div class="mHead"><h2>💬 ЧАТ · <span id="chatWho">—</span></h2><span class="sp"></span><button class="xBtn" id="chatClose">✕</button></div>
+    <div class="mScroll">
+      <div class="chat-box">
+        <div class="chat-log" id="chatLog"></div>
+        <div class="chat-input"><input id="chatInput" maxlength="500" placeholder="Сообщение игроку…"><button class="btn pri" id="chatSend">➤</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА СЛЕЖКИ -->
+<div id="watchModal" class="modal">
+  <div class="mPanel" style="width:min(720px,95vw)">
+    <div class="mHead"><h2>🎥 СЛЕЖКА · <span id="watchWho">—</span></h2><span class="sp"></span><button class="xBtn" id="watchClose">✕</button></div>
+    <div class="mScroll">
+      <div class="watch-panel">
+        <div class="watch-canvas">
+          <div class="cross"></div>
+          <div class="watch-hud">
+            <div id="wMap">КАРТА: —</div>
+            <div id="wMode">РЕЖИМ: —</div>
+            <div>HP: <span id="wHp">100</span></div>
+            <div class="bar"><i id="wHpBar" style="width:100%"></i></div>
+            <div id="wPos" style="margin-top:4px">ПОЗИЦИЯ: —</div>
+            <div id="wScore">СЧЁТ: 0 : 0</div>
+          </div>
+          <div class="wmsg" id="wMsg">Нет данных слежки.<br>Игрок должен быть в игре.</div>
+        </div>
+        <div class="muted mono" style="font-size:11px;margin-top:10px" id="watchMeta">Обновление в реальном времени</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script src="firebase-config.js"></script>
+<script src="admin.js"></script>
+<script src="bot.js"></script>
+</body>
+</html>

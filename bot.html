@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUP: RUST — БОТ-МОДЕРАТОР</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='10' width='20' height='14' rx='3' fill='none' stroke='%23a8e34b' stroke-width='3'/%3E%3Ccircle cx='12' cy='17' r='2' fill='%23a8e34b'/%3E%3Ccircle cx='20' cy='17' r='2' fill='%23a8e34b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="admin-body">
+<div class="admin-wrap" style="max-width:720px">
+  <div class="admin-topbar">
+    <div class="logo-text">SUP <em>RUST · MODERATION BOT</em></div>
+    <div class="sp"></div>
+    <a class="btn ghost sm" href="admin.html" style="text-decoration:none">👑 АДМИН-ПАНЕЛЬ</a>
+    <a class="btn ghost sm" href="index.html" style="text-decoration:none">🏠 В ИГРУ</a>
+  </div>
+
+  <div class="admin-panel">
+    <h3>🤖 СТАТУС БОТА</h3>
+    <div id="botStatus" class="status">Запуск…</div>
+    <div class="admin-stats" style="margin-top:16px">
+      <div class="admin-stat acid"><b id="bScan">0</b><span>ПРОВЕРОК</span></div>
+      <div class="admin-stat red"><b id="bReports">0</b><span>ПРЕДУПРЕЖДЕНИЙ</span></div>
+      <div class="admin-stat blue"><b id="bUsers">0</b><span>ИГРОКОВ</span></div>
+    </div>
+    <div class="auth-note">
+      Бот анализирует статистику игроков каждую минуту и создаёт <b>предупреждения</b> для администраторов
+      (вкладка «Предупреждения» в админ-панели). Игрокам бот ничего не отправляет.
+      Бот работает, пока эта страница открыта. Можно просто держать её в фоне (вкладка/устройство).
+    </div>
+    <div class="two" style="margin-top:14px">
+      <button class="btn acid" id="bRun">▶ ПРОВЕРИТЬ СЕЙЧАС</button>
+      <button class="btn ghost" id="bToggle">⏸ ПРИОСТАНОВИТЬ</button>
+    </div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script src="firebase-config.js"></script>
+<script src="bot.js"></script>
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id);};
+  var scans = 0, running = true;
+  function refreshReports(){
+    SUP.db.collection(SUP.C.reports).where('seen','==',false).get().then(function(s){ $('bReports').textContent = s.size; }).catch(function(){});
+  }
+  function refreshUsers(){
+    SUP.db.collection(SUP.C.users).get().then(function(s){ $('bUsers').textContent = s.size; }).catch(function(){});
+  }
+  SUP.ready.then(function(){
+    SUP.auth.onAuthStateChanged(function(u){
+      if(!u){ $('botStatus').textContent = '⚠ Нет активной сессии. Войдите в игру (index.html) под аккаунтом, затем откройте эту страницу.'; $('botStatus').className='status err'; return; }
+      $('botStatus').textContent = '✅ Бот активен. Анализ каждые 60 секунд.';
+      $('botStatus').className = 'status ok';
+      refreshReports(); refreshUsers();
+      setInterval(function(){ refreshReports(); refreshUsers(); }, 30000);
+    });
+  }).catch(function(){ $('botStatus').textContent='Firebase не настроен (firebase-config.js).'; $('botStatus').className='status err'; });
+
+  $('bRun').addEventListener('click', function(){
+    scans++; $('bScan').textContent = scans;
+    window.SUP_BOT.scan();
+    setTimeout(function(){ refreshReports(); }, 2500);
+  });
+  $('bToggle').addEventListener('click', function(){
+    if(running){ window.SUP_BOT.stop(); running=false; this.textContent='▶ ЗАПУСТИТЬ'; $('botStatus').textContent='⏸ Бот приостановлен'; $('botStatus').className='status'; }
+    else { window.SUP_BOT.start(); running=true; this.textContent='⏸ ПРИОСТАНОВИТЬ'; $('botStatus').textContent='✅ Бот активен.'; $('botStatus').className='status ok'; }
+  });
+})();
+</script>
+</body>
+</html>
